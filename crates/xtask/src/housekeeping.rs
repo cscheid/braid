@@ -799,7 +799,7 @@ fn check_npm(root: &Path, options: &Options, subcommand: &str) -> Outcome {
     if !ui.join("package.json").is_file() {
         return Outcome::skipped("no ui/package.json");
     }
-    let out = match tool(crate::npm_program(),&[subcommand], &ui) {
+    let out = match tool(crate::npm_program(), &[subcommand], &ui) {
         Ok(out) => out,
         Err(_) => return Outcome::skipped("needs Node.js / npm"),
     };
