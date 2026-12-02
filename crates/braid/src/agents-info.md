@@ -64,6 +64,16 @@ braid create "Fix the frobnicator" \
     --deps discovered-from:<current-strand-id>
 ```
 
+Prose your shell might mangle (a leading `/`, doubled backslashes, several
+lines) can come from a file instead: `--description-file`, `--design-file`,
+`--acceptance-criteria-file`, `--notes-file`, `--reason-file`, and
+`comment -F`. `-` reads stdin. The text is stored byte for byte.
+
+```sh
+braid comment <id> -F note.md
+braid close <id> --reason-file - < reason.txt
+```
+
 ## Command reference
 
 | command | purpose |
@@ -73,14 +83,14 @@ braid create "Fix the frobnicator" \
 | `braid list [--status S] [--all] [--label L]... [--assignee A] [--type T] [--priority N]... [--json]` | open (non-closed) strands; `--all` includes closed. Same field filters as `ready` |
 | `braid show <id> [--json]` | one strand (unique id fragments work: `braid show 6j42`) |
 | `braid search <text> [--json]` | case-insensitive substring over titles, prose, labels, comments |
-| `braid create <title> [flags]` | new strand; prints its id. Flags: `--description --type --priority --label --slug --assignee --deps --json`. `--deps <type>:<target-id>` attaches dependencies atomically (repeatable and comma-separated; the new strand depends on each target). A missing target fails the create, like `dep add` |
-| `braid update <id> [flags]` | change fields: `--title --description --design --acceptance-criteria --notes --status --priority --type --assignee --external-ref --add-label --remove-label`; empty string clears |
-| `braid close <id>... [--reason R] [--force]` | close; refuses if open children unless `--force` |
+| `braid create <title> [flags]` | new strand; prints its id. Flags: `--description --description-file --type --priority --label --slug --assignee --deps --json`. `--deps <type>:<target-id>` attaches dependencies atomically (repeatable and comma-separated; the new strand depends on each target). A missing target fails the create, like `dep add` |
+| `braid update <id> [flags]` | change fields: `--title --description --design --acceptance-criteria --notes` (each prose field also takes `--<field>-file PATH`), `--status --priority --type --assignee --external-ref --add-label --remove-label`; empty string clears |
+| `braid close <id>... [--reason R \| --reason-file PATH] [--force]` | close; refuses if open children unless `--force` |
 | `braid reopen <id>...` | reopen closed strands |
 | `braid defer <id>... [--until W]` | park strands. `--until` takes RFC 3339 (`2026-07-01T09:00:00Z`), a date (`2026-07-01`), or a duration (`36h`, `7d`, `2w`); once it passes, the strand counts as ready again (no daemon — readers compute the wake). Without `--until` it sleeps until `undefer` |
 | `braid undefer <id>...` | wake deferred strands now (status back to `open`) |
 | `braid delete <id>... [--force]` | remove strands entirely. Prefer `close` — a delete wins over concurrent edits and cannot be undone; `--force` needed if other strands reference the target |
-| `braid comment <id> <text>` | append a comment |
+| `braid comment <id> (<text> \| -F PATH)` | append a comment; `-F`/`--file` reads it from a file |
 | `braid dep add <id> <target> [--type T]` | `<id>` depends on `<target>`; default type `blocks` |
 | `braid dep remove <id> <target> [--type T]` | remove dependency |
 | `braid dep list <id>` | dependencies in both directions |
