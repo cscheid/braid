@@ -77,6 +77,13 @@ fn ensure_stub(dist: &Path) {
     .expect("could not write ui/dist/index.html stub");
 }
 
+/// The npm executable to spawn. Rust's `Command` only appends `.exe` on
+/// Windows, so the usual `npm.cmd` shim must be named in full; installs that
+/// ship a real `npm.exe` instead (nvm) are found by the plain name.
 fn npm_cmd() -> &'static str {
-    if cfg!(windows) { "npm.cmd" } else { "npm" }
+    let on_path = |name: &str| {
+        std::env::var_os("PATH")
+            .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(name).is_file()))
+    };
+    if cfg!(windows) && on_path("npm.cmd") { "npm.cmd" } else { "npm" }
 }

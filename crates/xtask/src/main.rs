@@ -124,6 +124,17 @@ fn run_steps(steps: &[&[&str]]) -> i32 {
 // build-ui / test-ui
 // ---------------------------------------------------------------------------
 
+/// The npm executable to spawn. Rust's `Command` only appends `.exe` on
+/// Windows, so the usual `npm.cmd` shim must be named in full; installs that
+/// ship a real `npm.exe` instead (nvm) are found by the plain name.
+fn npm_program() -> &'static str {
+    let on_path = |name: &str| {
+        std::env::var_os("PATH")
+            .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(name).is_file()))
+    };
+    if cfg!(windows) && on_path("npm.cmd") { "npm.cmd" } else { "npm" }
+}
+
 /// Run `npm <args>` in `ui/`, returning a process-style exit code.
 fn ui_npm(args: &[&str]) -> i32 {
     let manifest = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
@@ -134,7 +145,7 @@ fn ui_npm(args: &[&str]) -> i32 {
             return 1;
         }
     };
-    let npm = if cfg!(windows) { "npm.cmd" } else { "npm" };
+    let npm = npm_program();
     let pretty = format!("npm {}", args.join(" "));
     eprintln!("xtask: {pretty} (in {})", ui_dir.display());
     match Command::new(npm).args(args).current_dir(&ui_dir).status() {
